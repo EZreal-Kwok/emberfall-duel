@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMBERFALL — Duel of the Ashen Court</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: #120a0e;
+    color: #f3e5c8;
+  }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; }
+  .screen.on { display: flex; }
+
+  /* ---------- title ---------- */
+  #titleScreen { background: radial-gradient(ellipse 90% 70% at 50% 38%, rgba(255,120,40,.16), transparent 60%); }
+  .crest { font-size: 54px; color: #ffb347; text-shadow: 0 0 34px rgba(255,140,40,.85); line-height: 1; }
+  h1.logo {
+    font-size: 92px; letter-spacing: 10px; font-weight: 700; line-height: 1.02;
+    background: linear-gradient(180deg, #fff3d6 8%, #ffc46b 42%, #e8762b 72%, #9c3d12 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 18px rgba(0,0,0,.75));
+  }
+  .subtitle { font-size: 21px; letter-spacing: 7px; color: #e8cfa0; margin-top: 4px; text-transform: uppercase; }
+  .rule { width: 560px; height: 2px; margin: 22px 0 18px;
+    background: linear-gradient(90deg, transparent, #c98a3d, #ffe1a8, #c98a3d, transparent); }
+  .tagline { font-size: 18px; font-style: italic; color: #d9c49c; max-width: 720px; text-align: center; line-height: 1.45; }
+  .fan { display: flex; margin: 26px 0 22px; height: 200px; }
+  .fan .card { margin: 0 -26px; transform-origin: 50% 120%; transition: transform .25s; }
+  .fan .card:hover { transform: translateY(-16px) rotate(0deg) !important; z-index: 9; }
+  .diffrow { display: flex; gap: 14px; margin-top: 26px; }
+  .btn {
+    font-family: inherit; cursor: pointer; color: #ffe9c4;
+    background: linear-gradient(180deg, #5a2c14, #38190a);
+    border: 2px solid #c98a3d; border-radius: 10px;
+    padding: 13px 34px; font-size: 19px; letter-spacing: 2px;
+    box-shadow: 0 6px 22px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,220,160,.35);
+    transition: all .15s;
+  }
+  .btn:hover { border-color: #ffd98f; color: #fff6e0; transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(255,130,40,.28), inset 0 1px 0 rgba(255,220,160,.5); }
+  .btn.big { font-size: 24px; padding: 16px 58px; }
+  .btn.sel { background: linear-gradient(180deg, #a55a1c, #6e3410); border-color: #ffe1a8; }
+  .howto { margin-top: 24px; font-size: 15.5px; color: #cbb489; text-align: center; line-height: 1.65; }
+  .howto b { color: #ffd98f; font-weight: 700; }
+
+  /* ---------- cards ---------- */
+  .card {
+    position: relative; width: 148px; height: 208px; border-radius: 13px; flex: none;
+    border: 2px solid #d8a856; overflow: hidden; cursor: pointer;
+    box-shadow: 0 10px 26px rgba(0,0,0,.65), inset 0 0 0 3px rgba(0,0,0,.35);
+    transition: transform .16s, box-shadow .16s, filter .16s;
+    background: #241016;
+  }
+  .card .art { position: absolute; inset: 0; }
+  .card .art svg { width: 100%; height: 100%; display: block; }
+  .card .shade { position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,.34), transparent 30%, transparent 52%, rgba(0,0,0,.88) 88%); }
+  .card .cost {
+    position: absolute; top: 7px; left: 7px; width: 36px; height: 36px; z-index: 3;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 21px; font-weight: 700; color: #fff;
+    background: radial-gradient(circle at 35% 30%, #9fdcff, #2b7fd4 55%, #144a86);
+    border: 2px solid #cfeaff; border-radius: 50%;
+    box-shadow: 0 3px 10px rgba(0,0,0,.6), 0 0 12px rgba(80,170,255,.55);
+    text-shadow: 0 1px 3px #000;
+  }
+  .card .fac { position: absolute; top: 10px; right: 10px; z-index: 3; font-size: 19px;
+    text-shadow: 0 2px 6px #000; }
+  .card .name {
+    position: absolute; left: 0; right: 0; bottom: 94px; z-index: 3; text-align: center;
+    font-size: 16.5px; font-weight: 700; letter-spacing: .4px; color: #fff2d8;
+    text-shadow: 0 2px 5px #000, 0 0 14px rgba(0,0,0,.8); padding: 0 6px; line-height: 1.12;
+  }
+  .card .kw { position: absolute; left: 0; right: 0; bottom: 78px; z-index: 3; text-align: center;
+    font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; color: #ffd98f; text-shadow: 0 1px 4px #000; }
+  .card .txt { position: absolute; left: 10px; right: 10px; bottom: 47px; z-index: 3; text-align: center;
+    font-size: 11.5px; line-height: 1.25; color: #f0e2c4; text-shadow: 0 1px 3px #000; min-height: 0;
+    display: flex; align-items: flex-end; justify-content: center; }
+  .card .stats { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: 0; }
+  .card .atk, .card .hp {
+    position: absolute; bottom: 6px; width: 38px; height: 38px; z-index: 4;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700; color: #fff; text-shadow: 0 2px 4px #000;
+    border: 2px solid rgba(255,255,255,.75);
+  }
+  .card .atk { left: 6px; border-radius: 9px 9px 9px 3px;
+    background: radial-gradient(circle at 35% 30%, #ffd27a, #e07b1e 58%, #8a3d08);
+    box-shadow: 0 3px 10px rgba(0,0,0,.6); }
+  .card .hp { right: 6px; border-radius: 9px 9px 3px 9px;
+    background: radial-gradient(circle at 35% 30%, #ff9a8a, #d63a2e 58%, #7c140d);
+    box-shadow: 0 3px 10px rgba(0,0,0,.6); }
+  .card .hp.hurt { color: #ffe08a; }
+  .card.spell .name { bottom: 96px; }
+  .card.spell .kw { bottom: 78px; }
+  .card.spell .txt { left: 12px; right: 12px; bottom: 22px; min-height: 48px; font-size: 13.5px; }
+  .card.rare { border-color: #ffe1a8; box-shadow: 0 10px 30px rgba(255,170,60,.35), inset 0 0 0 3px rgba(0,0,0,.3); }
+  .card.dim { filter: grayscale(.75) brightness(.62); cursor: default; }
+  .card.picked { transform: translateY(-26px) scale(1.07) !important; z-index: 20;
+    box-shadow: 0 22px 44px rgba(255,150,50,.45), 0 0 0 3px #ffe1a8; }
+
+  /* ---------- battle ---------- */
+  #battleScreen { justify-content: flex-start; padding: 10px 18px 8px; }
+  .heroRow { width: 100%; max-width: 1240px; display: flex; align-items: center; gap: 16px; }
+  .hero {
+    display: flex; align-items: center; gap: 14px; padding: 8px 20px 8px 10px;
+    background: linear-gradient(180deg, rgba(58,30,20,.92), rgba(30,14,16,.92));
+    border: 2px solid #a5713a; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.55);
+  }
+  .hero .face { width: 62px; height: 62px; border-radius: 50%; border: 3px solid #d8a856;
+    overflow: hidden; flex: none; box-shadow: 0 0 18px rgba(255,150,60,.35); }
+  .hero .face svg { width: 100%; height: 100%; display: block; }
+  .hero .who { font-size: 20px; font-weight: 700; letter-spacing: 1px; color: #fff2d8; }
+  .hero .title2 { font-size: 12.5px; letter-spacing: 2.5px; text-transform: uppercase; color: #c9a86f; }
+  .lifeWrap { display: flex; align-items: center; gap: 9px; margin-left: 8px; }
+  .lifeHeart { font-size: 30px; color: #ff5a4a; text-shadow: 0 0 14px rgba(255,70,50,.8); line-height: 1; }
+  .lifeNum { font-size: 34px; font-weight: 700; color: #fff; text-shadow: 0 2px 6px #000; min-width: 52px; }
+  .lifeBar { width: 190px; height: 13px; border-radius: 7px; background: rgba(0,0,0,.65);
+    border: 1px solid #8a6134; overflow: hidden; }
+  .lifeFill { height: 100%; border-radius: 7px; transition: width .5s;
+    background: linear-gradient(90deg, #b81f14, #ff6a3d 60%, #ffb347); }
+  .manaWrap { display: flex; align-items: center; gap: 8px; margin-left: 6px; }
+  .manaGem { font-size: 24px; color: #6fc4ff; text-shadow: 0 0 12px rgba(80,170,255,.9); }
+  .manaNum { font-size: 24px; font-weight: 700; color: #dff2ff; text-shadow: 0 2px 5px #000; }
+  .pips { display: flex; gap: 3px; }
+  .pip { width: 13px; height: 13px; transform: rotate(45deg); border: 1px solid #7cc4ff;
+    background: rgba(20,60,110,.7); }
+  .pip.full { background: radial-gradient(circle at 40% 35%, #cfeeff, #3d9be9); box-shadow: 0 0 8px rgba(90,180,255,.8); }
+  .spacer { flex: 1; }
+  .pile { text-align: center; color: #d9c49c; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; }
+  .pile .n { font-size: 27px; font-weight: 700; color: #fff2d8; line-height: 1.05; }
+  .turnBadge { padding: 9px 22px; border-radius: 999px; border: 2px solid #c98a3d;
+    background: linear-gradient(180deg, rgba(90,44,20,.95), rgba(48,22,10,.95));
+    font-size: 17px; letter-spacing: 2.5px; color: #ffe9c4; text-transform: uppercase;
+    box-shadow: 0 6px 20px rgba(0,0,0,.55); white-space: nowrap; }
+  .scoreBadge { text-align: center; }
+  .scoreBadge .n { font-size: 30px; font-weight: 700; color: #ffd98f; line-height: 1; text-shadow: 0 2px 8px #000; }
+  .scoreBadge .l { font-size: 11.5px; letter-spacing: 3px; color: #c9a86f; text-transform: uppercase; }
+
+  #foeHand { display: flex; justify-content: center; height: 62px; margin-top: 2px; }
+  .cardback {
+    width: 58px; height: 82px; margin: 0 -7px; border-radius: 8px; flex: none;
+    border: 2px solid #a5713a; transform-origin: 50% -40%;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(255,170,70,.5), transparent 46%),
+      repeating-linear-gradient(45deg, #3a1620 0 7px, #2a0f18 7px 14px);
+    box-shadow: 0 7px 18px rgba(0,0,0,.6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 27px; color: #ffb347; text-shadow: 0 0 12px rgba(255,140,40,.9);
+  }
+
+  #board { width: 100%; max-width: 1240px; flex: 1; display: flex; gap: 18px; margin: 6px 0 2px; min-height: 0; }
+  .lane {
+    flex: 1; border-radius: 16px; position: relative;
+    background: linear-gradient(180deg, rgba(74,32,34,.55), rgba(26,13,18,.72) 55%, rgba(64,38,20,.55));
+    border: 2px solid rgba(165,113,58,.55);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 12px 6px; transition: all .15s;
+  }
+  .lane .laneName { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) rotate(-90deg);
+    font-size: 13px; letter-spacing: 6px; color: rgba(232,207,160,.34); text-transform: uppercase; white-space: nowrap; }
+  .lane.target { border-color: #ffd98f; background: linear-gradient(180deg, rgba(150,80,30,.5), rgba(60,30,16,.7));
+    box-shadow: 0 0 0 3px rgba(255,209,120,.55), 0 0 34px rgba(255,150,50,.4); cursor: pointer; }
+  .lane.target:hover { box-shadow: 0 0 0 4px #ffe1a8, 0 0 48px rgba(255,160,60,.65); }
+  .slot { width: 148px; height: 208px; display: flex; align-items: center; justify-content: center; position: relative; }
+  .slot .empty { width: 132px; height: 188px; border-radius: 13px; border: 2px dashed rgba(216,168,86,.3);
+    display: flex; align-items: center; justify-content: center; font-size: 34px; color: rgba(216,168,86,.28); }
+  .vsMark { font-size: 21px; color: #c98a3d; text-shadow: 0 0 14px rgba(255,150,60,.7); line-height: 1; }
+  .boardCard { cursor: default; }
+  .boardCard.foeCard { border-color: #b0524a; }
+  .boardCard .cost { display: none; }
+  .boardCard.canHit { box-shadow: 0 0 0 3px #ff8a5a, 0 12px 30px rgba(255,90,40,.45); cursor: pointer; }
+  .floatNum { position: absolute; z-index: 40; font-size: 40px; font-weight: 700; pointer-events: none;
+    text-shadow: 0 3px 8px #000; animation: floatUp 1.05s ease-out forwards; }
+  @keyframes floatUp { 0% { opacity: 0; transform: translateY(8px) scale(.7); }
+    18% { opacity: 1; transform: translateY(0) scale(1.18); }
+    100% { opacity: 0; transform: translateY(-64px) scale(1); } }
+  .shake { animation: shake .42s; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-9px) rotate(-1.4deg); }
+    45% { transform: translateX(8px) rotate(1.2deg); } 70% { transform: translateX(-5px); } }
+  .lungeUp { animation: lungeUp .5s; } .lungeDown { animation: lungeDown .5s; }
+  @keyframes lungeUp { 38% { transform: translateY(-46px) scale(1.06); } }
+  @keyframes lungeDown { 38% { transform: translateY(46px) scale(1.06); } }
+
+  #msgBar { height: 34px; display: flex; align-items: center; justify-content: center; gap: 18px; width: 100%; max-width: 1240px; }
+  #msg { font-size: 18.5px; font-style: italic; color: #ffe9c4; text-shadow: 0 2px 7px #000; text-align: center; }
+  #handRow { width: 100%; max-width: 1240px; display: flex; align-items: flex-end; gap: 16px; padding-bottom: 4px; }
+  #hand { flex: 1; display: flex; justify-content: center; align-items: flex-end; min-height: 208px; padding-bottom: 6px; }
+  #hand .card { margin: 0 -13px; transform-origin: 50% 130%; }
+  #hand .card.playable:hover { transform: translateY(-30px) scale(1.06) !important; z-index: 15;
+    box-shadow: 0 24px 46px rgba(255,150,50,.4), 0 0 0 2px #ffd98f; }
+  #endBtn { flex: none; margin-bottom: 26px; }
+  #endBtn:disabled { opacity: .45; cursor: default; transform: none; }
+  .keyHint { font-size: 12.5px; color: #a98d5f; text-align: center; margin-top: 7px; letter-spacing: 1px; }
+
+  /* ---------- end screens ---------- */
+  #endScreen { background: radial-gradient(ellipse 85% 70% at 50% 42%, rgba(255,140,50,.14), transparent 62%); }
+  #endScreen.loss { background: radial-gradient(ellipse 85% 70% at 50% 42%, rgba(90,110,180,.16), transparent 62%); }
+  h1.endTitle { font-size: 96px; letter-spacing: 12px; line-height: 1.02;
+    background: linear-gradient(180deg, #fff6de, #ffc46b 45%, #e8762b 78%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 5px 22px rgba(0,0,0,.8)); }
+  #endScreen.loss h1.endTitle { background: linear-gradient(180deg, #e8eefc, #9db4dd 45%, #4a5f8f 80%);
+    -webkit-background-clip: text; background-clip: text; }
+  .endLine { font-size: 20px; font-style: italic; color: #e8cfa0; margin-top: 10px; }
+  .statGrid { display: flex; gap: 18px; margin: 34px 0 8px; }
+  .statBox { width: 178px; padding: 18px 10px 14px; text-align: center; border-radius: 14px;
+    background: linear-gradient(180deg, rgba(58,30,20,.92), rgba(30,14,16,.92));
+    border: 2px solid #a5713a; box-shadow: 0 10px 28px rgba(0,0,0,.55); }
+  .statBox .v { font-size: 44px; font-weight: 700; color: #ffd98f; line-height: 1.05; text-shadow: 0 2px 8px #000; }
+  .statBox .k { font-size: 12.5px; letter-spacing: 3px; text-transform: uppercase; color: #c9a86f; margin-top: 5px; }
+  .crownRow { font-size: 46px; letter-spacing: 16px; color: #ffb347; text-shadow: 0 0 26px rgba(255,150,60,.85); }
+  #endScreen.loss .crownRow { color: #8fa8d8; text-shadow: 0 0 26px rgba(120,150,220,.8); }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="app">
+
+  <!-- TITLE -->
+  <div class="screen" id="titleScreen">
+    <div class="crest">&#10022;</div>
+    <h1 class="logo">EMBERFALL</h1>
+    <div class="subtitle">Duel of the Ashen Court</div>
+    <div class="rule"></div>
+    <div class="tagline">The old court burned, but its champions still duel in the ash.
+      Command three lanes, spend your mana wisely, and bring the Ashen Queen to her knees.</div>
+    <div class="fan" id="titleFan"></div>
+    <div class="diffrow" id="diffRow">
+      <button class="btn" data-diff="0">Story</button>
+      <button class="btn sel" data-diff="1">Adept</button>
+      <button class="btn" data-diff="2">Archon</button>
+    </div>
+    <div style="height:20px"></div>
+    <button class="btn big" id="startBtn">Begin the Duel</button>
+    <div class="howto">
+      <b>Click a card</b>, then a glowing lane to summon it. Creatures strike the foe across their lane each turn.<br>
+      <b>Guard</b> must be felled first &middot; <b>Swift</b> strikes the turn it arrives &middot; <b>Drain</b> heals your hero &middot; keys <b>1–7</b> pick, <b>Enter</b> ends turn
+    </div>
+  </div>
+
+  <!-- BATTLE -->
+  <div class="screen" id="battleScreen">
+    <div class="heroRow">
+      <div class="hero" id="foeHero"></div>
+      <div class="spacer"></div>
+      <div class="scoreBadge"><div class="n" id="scoreNum">0</div><div class="l">Score</div></div>
+      <div class="turnBadge" id="turnBadge">Turn 1</div>
+      <div class="pile"><div class="n" id="foeDeckN">24</div>Foe deck</div>
+    </div>
+    <div id="foeHand"></div>
+    <div id="board"></div>
+    <div id="msgBar"><div id="msg"></div></div>
+    <div class="heroRow">
+      <div class="hero" id="myHero"></div>
+      <div class="spacer"></div>
+      <div class="pile"><div class="n" id="myDeckN">24</div>Your deck</div>
+    </div>
+    <div id="handRow">
+      <div style="width:170px;flex:none">
+        <div class="keyHint">1–7 pick card<br>Enter: end turn<br>Esc: cancel</div>
+      </div>
+      <div id="hand"></div>
+      <button class="btn big" id="endBtn">End Turn</button>
+    </div>
+  </div>
+
+  <!-- END -->
+  <div class="screen" id="endScreen">
+    <div class="crownRow" id="endCrowns">&#9813; &#10022; &#9813;</div>
+    <h1 class="endTitle" id="endTitle">VICTORY</h1>
+    <div class="endLine" id="endLine"></div>
+    <div class="statGrid" id="statGrid"></div>
+    <div style="height:26px"></div>
+    <button class="btn big" id="againBtn">Duel Again</button>
+    <div style="height:14px"></div>
+    <button class="btn" id="menuBtn">Back to Title</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= EMBERFALL — an original lane-duel card game =================
+   You vs the Ashen Queen. Three lanes, mana that grows each turn, a 24-card
+   deck of creatures and spells. Creatures attack across their lane at the
+   start of their controller's turn; empty lanes leak damage to the hero. */
+
+// ---------- seeded rng (deterministic screenshots / replays) ----------
+const params = new URLSearchParams(location.search);
+let seed = parseInt(params.get('seed') || '0', 10) || (Date.now() % 2147483647);
+function rnd() { seed = (seed * 48271) % 2147483647; return seed / 2147483647; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- factions & card pool (all original) ----------
+const FAC = {
+  ember: { sym: '&#128293;', name: 'Ember', c1: '#ff9a3d', c2: '#c33d10', sky: ['#3d1206', '#7a2408', '#2a0a10'] },
+  tide:  { sym: '&#127754;', name: 'Tide',  c1: '#5fd4ff', c2: '#1668b8', sky: ['#06203d', '#0d4a7a', '#081426'] },
+  thorn: { sym: '&#127807;', name: 'Thorn', c1: '#9fe870', c2: '#2e7d32', sky: ['#0d2a10', '#1e5226', '#0a1a10'] },
+  gloom: { sym: '&#127769;', name: 'Gloom', c1: '#c9a0ff', c2: '#5e2ea6', sky: ['#1c0d38', '#3a1a6e', '#120826'] },
+};
+// kind: creature | spell ; kw: guard swift drain blast ; fx for spells
+const POOL = [
+  { id:'imp',    name:'Cinder Imp',      fac:'ember', cost:1, atk:2, hp:1, art:'imp',    txt:'Small, loud, flammable.' },
+  { id:'squire', name:'Ashen Squire',    fac:'ember', cost:2, atk:2, hp:3, art:'knight', txt:'Sworn to a court of cinders.' },
+  { id:'hound',  name:'Ember Hound',     fac:'ember', cost:3, atk:4, hp:2, kw:'swift', art:'hound', txt:'It arrives already biting.' },
+  { id:'golem',  name:'Furnace Golem',   fac:'ember', cost:5, atk:5, hp:6, kw:'guard', art:'golem', txt:'The forge remembers every war.' },
+  { id:'phoenix',name:'Pyre Phoenix',    fac:'ember', cost:7, atk:7, hp:6, kw:'swift', rare:1, art:'phoenix', txt:'Death is merely its entrance.' },
+  { id:'sprite', name:'Mist Sprite',     fac:'tide',  cost:1, atk:1, hp:2, kw:'drain', art:'sprite', txt:'It trades secrets for sips of life.' },
+  { id:'turtle', name:'Reefback Turtle', fac:'tide',  cost:3, atk:2, hp:6, kw:'guard', art:'turtle', txt:'An island that chose a side.' },
+  { id:'serpent',name:'Deep Serpent',    fac:'tide',  cost:6, atk:7, hp:5, art:'serpent', txt:'The tide keeps its oldest promise.' },
+  { id:'sprout', name:'Thorn Sprout',    fac:'thorn', cost:1, atk:1, hp:3, kw:'guard', art:'sprout', txt:'Step carefully. It insists.' },
+  { id:'stag',   name:'Briar Stag',      fac:'thorn', cost:4, atk:4, hp:5, kw:'drain', art:'stag', txt:'Where it walks, wounds close.' },
+  { id:'ancient',name:'Root Ancient',    fac:'thorn', cost:8, atk:8, hp:9, kw:'guard', rare:1, art:'ancient', txt:'Older than the court. Angrier, too.' },
+  { id:'bat',    name:'Gloom Bat',       fac:'gloom', cost:2, atk:3, hp:2, kw:'drain', art:'bat', txt:'It drinks first and asks never.' },
+  { id:'wraith', name:'Veiled Wraith',   fac:'gloom', cost:4, atk:5, hp:3, kw:'swift', art:'wraith', txt:'You saw it. That was the warning.' },
+  { id:'lich',   name:'Ashen Lich',      fac:'gloom', cost:7, atk:6, hp:7, kw:'drain', rare:1, art:'lich', txt:'The court’s first king, still reigning.' },
+  { id:'bolt',   name:'Cinder Bolt',     fac:'ember', cost:2, spell:'damage', n:3, art:'bolt', txt:'Deal 3 damage to any creature or hero.' },
+  { id:'surge',  name:'Tidal Surge',     fac:'tide',  cost:3, spell:'draw',   n:2, art:'wave', txt:'Draw 2 cards. The sea provides.' },
+  { id:'bloom',  name:'Second Bloom',    fac:'thorn', cost:2, spell:'heal',   n:6, art:'bloom', txt:'Restore 6 life to your hero.' },
+  { id:'nova',   name:'Ember Nova',      fac:'ember', cost:5, spell:'nova',   n:3, art:'nova', txt:'Deal 3 damage to ALL enemy creatures.' },
+  { id:'might',  name:'Court’s Might',   fac:'gloom', cost:2, spell:'buff',   n:2, art:'crown', txt:'Give a friendly creature +2/+2.' },
+];
+const byId = Object.fromEntries(POOL.map(c => [c.id, c]));
+const KW_LABEL = { guard: '&#128737; Guard', swift: '&#9889; Swift', drain: '&#129656; Drain' };
+
+// ---------- procedural card art (inline SVG silhouettes, no assets) ----------
+function artSVG(card) {
+  const f = FAC[card.fac];
+  const gid = card.id + Math.floor(rnd() * 1e9);
+  const shapes = {
+    imp:     '<path d="M70 128 Q46 96 58 66 L46 40 L70 56 Q84 40 98 56 L122 40 L110 66 Q122 96 98 128 Q84 140 70 128Z"/><circle cx="72" cy="86" r="5" fill="#ffe9a8"/><circle cx="96" cy="86" r="5" fill="#ffe9a8"/><path d="M70 108 Q84 118 98 108 L92 118 Q84 112 76 118Z" fill="#ffe9a8"/>',
+    knight:  '<path d="M84 26 L108 40 L104 92 L84 108 L64 92 L60 40Z"/><path d="M84 26 L84 108" stroke="#ffe9a8" stroke-width="4"/><path d="M64 62 L104 62" stroke="#ffe9a8" stroke-width="4"/><path d="M40 150 L128 150 L118 128 L50 128Z"/>',
+    hound:   '<path d="M26 118 Q30 84 66 78 L104 70 L132 84 L112 96 L118 126 L102 126 L96 104 L58 108 L50 130 L34 130 L40 106 Q26 104 26 118Z"/><path d="M104 70 L96 46 L118 60Z"/><circle cx="112" cy="82" r="4" fill="#ffe9a8"/>',
+    golem:   '<path d="M48 140 L44 74 L64 50 L104 50 L124 74 L120 140Z"/><path d="M44 84 L18 104 L30 124 L46 108Z"/><path d="M124 84 L150 104 L138 124 L122 108Z"/><circle cx="70" cy="72" r="5" fill="#ffd27a"/><circle cx="98" cy="72" r="5" fill="#ffd27a"/><path d="M64 108 L104 108 L96 126 L72 126Z" fill="#ffd27a" opacity=".85"/>',
+    phoenix: '<path d="M84 132 Q70 96 84 66 Q98 96 84 132Z"/><path d="M80 84 Q34 60 14 14 Q58 26 78 58Z"/><path d="M88 84 Q134 60 154 14 Q110 26 90 58Z"/><path d="M72 128 Q60 152 44 162 Q66 160 78 140Z"/><path d="M96 128 Q108 152 124 162 Q102 160 90 140Z"/><circle cx="84" cy="58" r="9"/><path d="M84 44 L96 34 L88 50Z" fill="#ffe9a8"/>',
+    sprite:  '<circle cx="84" cy="78" r="26"/><path d="M62 70 Q26 44 16 74 Q40 92 62 86Z" opacity=".8"/><path d="M106 70 Q142 44 152 74 Q128 92 106 86Z" opacity=".8"/><path d="M72 102 Q84 138 96 102 L90 146 L84 128 L78 146Z"/><circle cx="75" cy="74" r="4" fill="#eaf7ff"/><circle cx="93" cy="74" r="4" fill="#eaf7ff"/>',
+    turtle:  '<path d="M22 118 Q28 70 84 64 Q140 70 146 118 Q84 134 22 118Z"/><path d="M52 82 L84 74 L116 82 L108 106 L60 106Z" fill="none" stroke="#eaffea" stroke-width="4" opacity=".7"/><circle cx="150" cy="104" r="13"/><path d="M40 126 L34 142 L56 142 L54 128Z"/><path d="M112 128 L110 142 L132 142 L126 126Z"/>',
+    serpent: '<path d="M30 146 Q84 118 62 92 Q42 68 84 54 Q118 44 128 22 L142 34 Q128 66 92 74 Q60 82 78 104 Q96 126 140 112 L146 130 Q84 168 30 146Z"/><circle cx="130" cy="30" r="4" fill="#eaf7ff"/><path d="M140 40 L156 46 L142 52Z" fill="#ff8a7a"/>',
+    sprout:  '<path d="M84 150 Q80 104 84 76" stroke-width="9" fill="none"/><path d="M84 92 Q48 92 34 58 Q72 58 84 84Z"/><path d="M84 78 Q120 78 134 44 Q96 44 84 70Z"/><path d="M52 150 Q84 132 116 150 L108 162 L60 162Z"/>',
+    stag:    '<path d="M34 122 Q40 88 78 84 L112 78 L136 92 L116 104 L122 132 L106 132 L100 108 L60 112 L52 134 L38 134 L44 110 Q34 108 34 122Z"/><path d="M112 78 Q104 50 84 40 M104 58 Q88 56 78 44 M112 78 Q120 48 140 38 M118 56 Q134 54 144 42" stroke-width="6" fill="none"/><circle cx="122" cy="90" r="4" fill="#eaffea"/>',
+    ancient: '<path d="M70 162 L76 96 L60 70 L84 84 L108 70 L92 96 L98 162Z"/><path d="M60 70 Q30 44 22 14 Q56 26 70 56Z"/><path d="M108 70 Q138 44 146 14 Q112 26 98 56Z"/><circle cx="76" cy="104" r="4" fill="#d8ffb0"/><circle cx="92" cy="104" r="4" fill="#d8ffb0"/><path d="M72 128 Q84 120 96 128" stroke="#d8ffb0" stroke-width="4" fill="none"/>',
+    bat:     '<path d="M84 92 Q60 60 20 66 Q36 84 30 104 Q52 96 62 116 Q72 100 84 108 Q96 100 106 116 Q116 96 138 104 Q132 84 148 66 Q108 60 84 92Z"/><circle cx="84" cy="88" r="15"/><path d="M74 76 L70 60 L82 70Z"/><path d="M94 76 L98 60 L86 70Z"/><circle cx="78" cy="86" r="3.4" fill="#ffd7ff"/><circle cx="90" cy="86" r="3.4" fill="#ffd7ff"/>',
+    wraith:  '<path d="M84 26 Q116 40 112 92 L104 150 L92 128 L84 152 L76 128 L64 150 L56 92 Q52 40 84 26Z"/><ellipse cx="72" cy="72" rx="6" ry="10" fill="#e9dcff"/><ellipse cx="96" cy="72" rx="6" ry="10" fill="#e9dcff"/><ellipse cx="84" cy="100" rx="7" ry="12" fill="#e9dcff" opacity=".8"/>',
+    lich:    '<circle cx="84" cy="66" r="30"/><path d="M58 44 L52 16 L72 34 L84 12 L96 34 L116 16 L110 44 Q84 32 58 44Z" fill="#ffd98f"/><circle cx="72" cy="64" r="6" fill="#b18cff"/><circle cx="96" cy="64" r="6" fill="#b18cff"/><path d="M68 88 L100 88 L96 102 L72 102Z"/><path d="M50 162 L62 106 L106 106 L118 162Z"/>',
+    bolt:    '<path d="M96 8 L44 96 L78 96 L60 164 L128 66 L90 66Z" fill="#ffd27a"/>',
+    wave:    '<path d="M8 128 Q44 62 96 66 Q140 70 138 108 Q136 138 104 136 Q80 134 84 110 Q87 92 106 96" fill="none" stroke-width="15"/><path d="M8 152 Q60 132 160 150 L160 168 L8 168Z" opacity=".75"/>',
+    bloom:   '<circle cx="84" cy="86" r="17" fill="#ffe9a8"/><path d="M84 30 Q100 56 84 72 Q68 56 84 30Z"/><path d="M138 86 Q112 102 96 86 Q112 70 138 86Z"/><path d="M84 142 Q68 116 84 100 Q100 116 84 142Z"/><path d="M30 86 Q56 70 72 86 Q56 102 30 86Z"/><path d="M84 142 Q82 158 78 168 L90 168 Q86 156 84 142Z"/>',
+    nova:    '<circle cx="84" cy="88" r="26" fill="#fff0c0"/><path d="M84 6 L94 58 L84 50 L74 58Z"/><path d="M162 88 L110 98 L118 88 L110 78Z"/><path d="M84 170 L74 118 L84 126 L94 118Z"/><path d="M6 88 L58 78 L50 88 L58 98Z"/><path d="M140 32 L104 68 L112 60 L104 50Z"/><path d="M28 144 L64 108 L56 116 L64 126Z"/>',
+    crown:   '<path d="M34 126 L26 58 L62 88 L84 40 L106 88 L142 58 L134 126Z" fill="#ffd98f"/><rect x="34" y="126" width="100" height="16" rx="5" fill="#e8b45a"/><circle cx="84" cy="104" r="9" fill="#ff6a5a"/><circle cx="52" cy="112" r="6" fill="#6fc4ff"/><circle cx="116" cy="112" r="6" fill="#9fe870"/>',
+  };
+  let stars = '';
+  for (let i = 0; i < 16; i++) stars += `<circle cx="${(rnd()*168).toFixed(0)}" cy="${(rnd()*150).toFixed(0)}" r="${(rnd()*1.7+.6).toFixed(1)}" fill="#fff" opacity="${(rnd()*.55+.2).toFixed(2)}"/>`;
+  return `<svg viewBox="0 0 168 208" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="g${gid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${f.sky[1]}"/><stop offset=".55" stop-color="${f.sky[0]}"/><stop offset="1" stop-color="${f.sky[2]}"/>
+    </linearGradient>
+    <radialGradient id="r${gid}" cx=".5" cy=".42" r=".55">
+      <stop offset="0" stop-color="${f.c1}" stop-opacity=".75"/><stop offset="1" stop-color="${f.c1}" stop-opacity="0"/>
+    </radialGradient></defs>
+    <rect width="168" height="208" fill="url(#g${gid})"/>${stars}
+    <circle cx="84" cy="88" r="78" fill="url(#r${gid})"/>
+    <g fill="#160a12" stroke="${f.c1}" stroke-width="2.4" stroke-linejoin="round">${shapes[card.art] || shapes.imp}</g>
+    <ellipse cx="84" cy="168" rx="62" ry="10" fill="#000" opacity=".4"/>
+  </svg>`;
+}
+function heroSVG(who) {
+  if (who === 'queen') return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#2a1030"/>
+    <circle cx="50" cy="42" r="21" fill="#e8c9a8"/><path d="M28 34 L24 10 L40 24 L50 6 L60 24 L76 10 L72 34 Q50 24 28 34Z" fill="#ffd98f"/>
+    <path d="M26 100 Q32 66 50 62 Q68 66 74 100Z" fill="#5e2ea6"/><circle cx="42" cy="42" r="3" fill="#2a1030"/><circle cx="58" cy="42" r="3" fill="#2a1030"/>
+    <path d="M42 54 Q50 58 58 54" stroke="#8a3d5a" stroke-width="3" fill="none"/></svg>`;
+  return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#33160a"/>
+    <circle cx="50" cy="42" r="21" fill="#f0d0a8"/><path d="M27 40 Q30 14 50 14 Q70 14 73 40 L64 30 Q50 22 36 30Z" fill="#7a3a14"/>
+    <path d="M26 100 Q32 66 50 62 Q68 66 74 100Z" fill="#a53d10"/><circle cx="42" cy="42" r="3" fill="#33160a"/><circle cx="58" cy="42" r="3" fill="#33160a"/>
+    <path d="M42 54 Q50 59 58 54" stroke="#8a4a2a" stroke-width="3" fill="none"/></svg>`;
+}
+
+// ---------- sound (synthesized, no assets) ----------
+let AC = null;
+function tone(f, d, type, v, slide) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, AC.currentTime + d);
+    g.gain.setValueAtTime(v || .12, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + d);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d);
+  } catch (e) { /* silent */ }
+}
+const sfx = {
+  play: () => { tone(392, .16, 'triangle', .14); setTimeout(() => tone(587, .2, 'triangle', .12), 70); },
+  hit:  () => tone(150, .22, 'sawtooth', .13, 55),
+  hero: () => { tone(110, .4, 'sawtooth', .16, 45); setTimeout(() => tone(220, .3, 'square', .07, 90), 60); },
+  spell:() => tone(880, .35, 'sine', .1, 1560),
+  die:  () => tone(300, .4, 'triangle', .12, 60),
+  win:  () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .5, 'triangle', .14), i * 150)),
+  lose: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, .55, 'triangle', .13), i * 180)),
+};
+
+// ---------- ember background ----------
+const bg = $('bg'), bctx = bg.getContext('2d');
+let embers = [];
+function sizeBG() {
+  bg.width = innerWidth; bg.height = innerHeight;
+  embers = Array.from({ length: 90 }, () => ({
+    x: Math.random() * bg.width, y: Math.random() * bg.height,
+    r: Math.random() * 2.4 + .6, s: Math.random() * .55 + .18,
+    drift: Math.random() * .5 - .25, hue: 18 + Math.random() * 30, a: Math.random() * .6 + .25,
+  }));
+}
+addEventListener('resize', sizeBG); sizeBG();
+(function drawBG() {
+  const g = bctx.createLinearGradient(0, 0, 0, bg.height);
+  g.addColorStop(0, '#1d0d16'); g.addColorStop(.55, '#2a1016'); g.addColorStop(1, '#140810');
+  bctx.fillStyle = g; bctx.fillRect(0, 0, bg.width, bg.height);
+  const rg = bctx.createRadialGradient(bg.width / 2, bg.height * .62, 60, bg.width / 2, bg.height * .62, bg.width * .62);
+  rg.addColorStop(0, 'rgba(255,120,40,.20)'); rg.addColorStop(1, 'rgba(255,120,40,0)');
+  bctx.fillStyle = rg; bctx.fillRect(0, 0, bg.width, bg.height);
+  for (const e of embers) {
+    e.y -= e.s; e.x += e.drift + Math.sin(e.y / 40) * .3;
+    if (e.y < -6) { e.y = bg.height + 6; e.x = Math.random() * bg.width; }
+    bctx.beginPath(); bctx.arc(e.x, e.y, e.r, 0, 7);
+    bctx.fillStyle = `hsla(${e.hue},95%,62%,${e.a})`; bctx.fill();
+  }
+  requestAnimationFrame(drawBG);
+})();
+
+// ---------- game state ----------
+const LANES = ['Ember Lane', 'Court Lane', 'Gloom Lane'];
+const DIFFS = [
+  { name: 'Story',  foeHP: 24, foeBonus: 0, scoreMul: 1 },
+  { name: 'Adept',  foeHP: 30, foeBonus: 0, scoreMul: 1.5 },
+  { name: 'Archon', foeHP: 36, foeBonus: 1, scoreMul: 2.2 },
+];
+let G = null, diff = 1, picked = -1, busy = false, uid = 1;
+
+function buildDeck() {
+  const recipe = ['imp','imp','squire','squire','sprite','sprout','bat','hound','turtle','wraith',
+    'stag','golem','serpent','phoenix','ancient','lich','bolt','bolt','surge','bloom','nova','might','squire','bat'];
+  return shuffle(recipe.map(id => ({ ...byId[id], uid: uid++ })));
+}
+function newGame() {
+  G = {
+    turn: 1, over: false, score: 0, kills: 0, played: 0, dmgDealt: 0,
+    me:  { hp: 30, maxHp: 30, mana: 1, maxMana: 1, deck: buildDeck(), hand: [], board: [null, null, null] },
+    foe: { hp: DIFFS[diff].foeHP, maxHp: DIFFS[diff].foeHP, mana: 1, maxMana: 1, deck: buildDeck(), hand: [], board: [null, null, null] },
+  };
+  for (let i = 0; i < 4; i++) { draw(G.me); draw(G.foe); }
+  draw(G.me); // first-player extra card
+  picked = -1; busy = false;
+}
+function draw(p) { if (p.deck.length && p.hand.length < 8) p.hand.push(p.deck.pop()); }
+function msg(t) { $('msg').textContent = t; }
+function show(id) {
+  for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id);
+}
+
+// ---------- rendering ----------
+function cardEl(card, opts = {}) {
+  const el = document.createElement('div');
+  el.className = 'card' + (card.spell ? ' spell' : '') + (card.rare ? ' rare' : '') + (opts.cls ? ' ' + opts.cls : '');
+  const f = FAC[card.fac];
+  el.innerHTML = `
+    <div class="art">${artSVG(card)}</div><div class="shade"></div>
+    <div class="cost">${card.cost}</div>
+    <div class="fac" style="color:${f.c1}">${f.sym}</div>
+    <div class="name">${card.name}</div>
+    <div class="kw">${card.spell ? '&#10022; Spell' : (card.kw ? KW_LABEL[card.kw] : f.name)}</div>
+    <div class="txt">${card.txt}</div>
+    ${card.spell ? '' : `<div class="atk">${card.atk}</div>
+      <div class="hp${card.hp < card.maxHp ? ' hurt' : ''}">${card.hp}</div>`}`;
+  return el;
+}
+function heroHTML(p, who, name, title) {
+  const pct = Math.max(0, Math.min(100, p.hp / p.maxHp * 100));
+  let pips = '';
+  for (let i = 0; i < p.maxMana; i++) pips += `<div class="pip${i < p.mana ? ' full' : ''}"></div>`;
+  return `<div class="face">${heroSVG(who)}</div>
+    <div><div class="who">${name}</div><div class="title2">${title}</div></div>
+    <div class="lifeWrap"><div class="lifeHeart">&#10084;</div><div class="lifeNum">${Math.max(0, p.hp)}</div>
+      <div class="lifeBar"><div class="lifeFill" style="width:${pct}%"></div></div></div>
+    <div class="manaWrap"><div class="manaGem">&#9670;</div><div class="manaNum">${p.mana}/${p.maxMana}</div>
+      <div class="pips">${pips}</div></div>`;
+}
+function render() {
+  if (!G) return;
+  $('foeHero').innerHTML = heroHTML(G.foe, 'queen', 'The Ashen Queen', 'Sovereign of Cinders');
+  $('myHero').innerHTML = heroHTML(G.me, 'you', 'You', 'Challenger of the Court');
+  $('turnBadge').textContent = 'Turn ' + G.turn + ' · ' + DIFFS[diff].name;
+  $('scoreNum').textContent = Math.round(G.score);
+  $('foeDeckN').textContent = G.foe.deck.length;
+  $('myDeckN').textContent = G.me.deck.length;
+  // foe hand (backs)
+  const fh = $('foeHand'); fh.innerHTML = '';
+  G.foe.hand.forEach((c, i) => {
+    const b = document.createElement('div');
+    b.className = 'cardback'; b.innerHTML = '&#10022;';
+    const mid = (G.foe.hand.length - 1) / 2;
+    b.style.transform = `rotate(${(i - mid) * 5}deg) translateY(${Math.abs(i - mid) * 5}px)`;
+    fh.appendChild(b);
+  });
+  // board
+  const board = $('board'); board.innerHTML = '';
+  const sel = picked >= 0 ? G.me.hand[picked] : null;
+  for (let lane = 0; lane < 3; lane++) {
+    const L = document.createElement('div');
+    L.className = 'lane'; L.dataset.lane = lane;
+    const canSummon = sel && !sel.spell && !G.me.board[lane] && !busy && !G.over;
+    if (canSummon) L.classList.add('target');
+    L.innerHTML = `<div class="laneName">${LANES[lane]}</div>`;
+    const foeSlot = document.createElement('div'); foeSlot.className = 'slot'; foeSlot.id = 'foeSlot' + lane;
+    if (G.foe.board[lane]) {
+      const c = cardEl(G.foe.board[lane], { cls: 'boardCard foeCard' });
+      if (sel && sel.spell === 'damage') { c.classList.add('canHit'); c.onclick = () => castTarget('foe', lane); }
+      foeSlot.appendChild(c);
+    } else foeSlot.innerHTML = '<div class="empty">&#10022;</div>';
+    const vs = document.createElement('div'); vs.className = 'vsMark'; vs.innerHTML = '&#9876;';
+    const mySlot = document.createElement('div'); mySlot.className = 'slot'; mySlot.id = 'mySlot' + lane;
+    if (G.me.board[lane]) {
+      const c = cardEl(G.me.board[lane], { cls: 'boardCard' });
+      if (sel && sel.spell === 'buff') { c.classList.add('canHit'); c.onclick = () => castTarget('me', lane); }
+      if (sel && sel.spell === 'damage') { c.classList.add('canHit'); c.onclick = () => castTarget('me', lane); }
+      mySlot.appendChild(c);
+    } else mySlot.innerHTML = '<div class="empty">&#10022;</div>';
+    L.append(foeSlot, vs, mySlot);
+    if (canSummon) L.onclick = () => summon(lane);
+    board.appendChild(L);
+  }
+  // hand
+  const hand = $('hand'); hand.innerHTML = '';
+  const mid = (G.me.hand.length - 1) / 2;
+  G.me.hand.forEach((c, i) => {
+    const playable = !busy && !G.over && c.cost <= G.me.mana;
+    const el = cardEl(c, { cls: playable ? 'playable' : 'dim' });
+    el.style.transform = `rotate(${(i - mid) * 3.4}deg) translateY(${Math.abs(i - mid) * 7}px)`;
+    if (i === picked) el.classList.add('picked');
+    el.title = c.name;
+    if (playable) el.onclick = () => pickCard(i);
+    hand.appendChild(el);
+  });
+  $('endBtn').disabled = busy || G.over;
+  if (sel && sel.spell === 'damage') {
+    $('foeHero').style.cursor = 'pointer';
+    $('foeHero').onclick = () => castTarget('foeHero', -1);
+    $('myHero').style.cursor = 'pointer';
+    $('myHero').onclick = () => castTarget('meHero', -1);
+  } else {
+    $('foeHero').style.cursor = ''; $('foeHero').onclick = null;
+    $('myHero').style.cursor = ''; $('myHero').onclick = null;
+  }
+}
+function floatText(slotId, text, color) {
+  const slot = $(slotId); if (!slot) return;
+  const d = document.createElement('div');
+  d.className = 'floatNum'; d.textContent = text; d.style.color = color || '#ff7a5a';
+  d.style.left = '38%'; d.style.top = '34%';
+  slot.appendChild(d); setTimeout(() => d.remove(), 1100);
+}
+function floatHero(which, text, color) {
+  const el = $(which === 'foe' ? 'foeHero' : 'myHero');
+  const d = document.createElement('div');
+  d.className = 'floatNum'; d.textContent = text; d.style.color = color || '#ff7a5a';
+  const r = el.getBoundingClientRect();
+  d.style.position = 'fixed'; d.style.left = (r.left + r.width / 2 - 20) + 'px'; d.style.top = (r.top + 6) + 'px';
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1100);
+}
+
+// ---------- combat ----------
+function checkEnd() {
+  if (G.over) return true;
+  if (G.foe.hp <= 0 || G.me.hp <= 0) { endGame(G.foe.hp <= 0); return true; }
+  return false;
+}
+function damageHero(side, n) {
+  const p = side === 'foe' ? G.foe : G.me;
+  p.hp -= n;
+  if (side === 'foe') { G.dmgDealt += n; G.score += n * 12; }
+  floatHero(side, '-' + n, '#ff7a5a');
+  sfx.hero();
+  const el = $(side === 'foe' ? 'foeHero' : 'myHero');
+  el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+}
+function hurtCreature(side, lane, n, attackerSide) {
+  const p = side === 'foe' ? G.foe : G.me;
+  const c = p.board[lane]; if (!c) return;
+  c.hp -= n;
+  floatText((side === 'foe' ? 'foeSlot' : 'mySlot') + lane, '-' + n, '#ffb347');
+  sfx.hit();
+  const slot = $((side === 'foe' ? 'foeSlot' : 'mySlot') + lane);
+  if (slot && slot.firstChild) { slot.firstChild.classList.remove('shake'); void slot.firstChild.offsetWidth; slot.firstChild.classList.add('shake'); }
+  if (c.hp <= 0) {
+    p.board[lane] = null;
+    sfx.die();
+    if (side === 'foe') { G.kills++; G.score += 60 + c.cost * 15; }
+    msg(`${c.name} is reduced to ash!`);
+  }
+}
+async function attackPhase(side) {
+  // creatures of `side` strike across their lanes
+  const atk = side === 'me' ? G.me : G.foe;
+  const def = side === 'me' ? G.foe : G.me;
+  for (let lane = 0; lane < 3; lane++) {
+    if (G.over) return;
+    const c = atk.board[lane];
+    if (!c || c.sick) continue;
+    const slot = $((side === 'me' ? 'mySlot' : 'foeSlot') + lane);
+    if (slot && slot.firstChild) {
+      slot.firstChild.classList.add(side === 'me' ? 'lungeUp' : 'lungeDown');
+      setTimeout(() => slot.firstChild && slot.firstChild.classList.remove('lungeUp', 'lungeDown'), 520);
+    }
+    await wait(300);
+    // Guard: a guard anywhere must be attacked before the hero / non-guards in other lanes
+    let targetLane = lane;
+    if (!def.board[lane]) {
+      const guardLane = def.board.findIndex(x => x && x.kw === 'guard');
+      if (guardLane >= 0) targetLane = guardLane;
+    }
+    if (def.board[targetLane]) {
+      hurtCreature(side === 'me' ? 'foe' : 'me', targetLane, c.atk, side);
+      msg(`${c.name} strikes ${def.board[targetLane] ? def.board[targetLane].name : 'its foe'} for ${c.atk}!`);
+    } else {
+      damageHero(side === 'me' ? 'foe' : 'me', c.atk);
+      msg(`${c.name} breaks through for ${c.atk} damage!`);
+    }
+    if (c.kw === 'drain' && c.atk > 0) {
+      atk.hp = Math.min(atk.maxHp, atk.hp + c.atk);
+      floatHero(side, '+' + c.atk, '#9fe870');
+    }
+    render();
+    if (checkEnd()) return;
+    await wait(430);
+  }
+  for (const c of atk.board) if (c) c.sick = false;
+}
+
+// ---------- player actions ----------
+function pickCard(i) {
+  if (busy || G.over) return;
+  const c = G.me.hand[i];
+  if (picked === i) { picked = -1; render(); msg('Your move, challenger.'); return; }
+  picked = i;
+  tone(520, .1, 'triangle', .08);
+  if (c.spell === 'draw' || c.spell === 'heal' || c.spell === 'nova') { castInstant(i); return; }
+  if (c.spell === 'damage') msg(`${c.name}: choose a target — a creature or a hero.`);
+  else if (c.spell === 'buff') msg(`${c.name}: choose one of your creatures.`);
+  else msg(`${c.name}: choose a glowing lane to summon.`);
+  render();
+}
+function spendFromHand(i) {
+  const c = G.me.hand.splice(i, 1)[0];
+  G.me.mana -= c.cost; G.played++; picked = -1;
+  return c;
+}
+async function summon(lane) {
+  if (picked < 0 || busy) return;
+  const c = spendFromHand(picked);
+  c.maxHp = c.hp; c.sick = c.kw !== 'swift';
+  G.me.board[lane] = c;
+  sfx.play();
+  msg(c.kw === 'swift' ? `${c.name} arrives striking!` : `${c.name} takes the ${LANES[lane]}.`);
+  render();
+  if (c.kw === 'swift') {
+    busy = true; render();
+    await wait(350);
+    const keep = G.me.board.map(x => x && x.sick);
+    G.me.board.forEach((x, l) => { if (x && l !== lane) x.sick = true; });
+    await attackPhase('me');
+    G.me.board.forEach((x, l) => { if (x && l !== lane) x.sick = keep[l]; });
+    if (G.me.board[lane]) G.me.board[lane].sick = true; // one strike on arrival
+    busy = false; render();
+  }
+}
+async function castInstant(i) {
+  const c = spendFromHand(i);
+  sfx.spell();
+  if (c.spell === 'draw') { draw(G.me); draw(G.me); msg('The tide provides — you draw 2 cards.'); }
+  if (c.spell === 'heal') {
+    G.me.hp = Math.min(G.me.maxHp, G.me.hp + c.n);
+    floatHero('me', '+' + c.n, '#9fe870'); msg(`Second Bloom restores ${c.n} life.`);
+  }
+  if (c.spell === 'nova') {
+    msg('Ember Nova scorches the Queen’s ranks!');
+    render(); await wait(300);
+    for (let lane = 0; lane < 3; lane++) if (G.foe.board[lane]) hurtCreature('foe', lane, c.n, 'me');
+  }
+  render(); checkEnd();
+}
+async function castTarget(kind, lane) {
+  if (picked < 0 || busy) return;
+  const c = G.me.hand[picked];
+  spendFromHand(picked);
+  sfx.spell();
+  if (c.spell === 'damage') {
+    if (kind === 'foeHero') { msg(`Cinder Bolt sears the Ashen Queen!`); damageHero('foe', c.n); }
+    else if (kind === 'meHero') { msg('You turn the bolt on yourself?!'); damageHero('me', c.n); }
+    else { msg(`Cinder Bolt strikes for ${c.n}!`); hurtCreature(kind, lane, c.n, 'me'); }
+  }
+  if (c.spell === 'buff' && kind === 'me' && G.me.board[lane]) {
+    const t = G.me.board[lane];
+    t.atk += c.n; t.hp += c.n; t.maxHp += c.n;
+    floatText('mySlot' + lane, '+2/+2', '#ffd98f');
+    msg(`${t.name} swells with the Court’s Might!`);
+  }
+  render(); checkEnd();
+}
+
+// ---------- foe AI ----------
+async function foeTurn() {
+  busy = true; picked = -1; render();
+  msg('The Ashen Queen considers her hand…');
+  await wait(750);
+  // play cards greedily: biggest affordable first, spells with judgement
+  let guard = 0;
+  while (guard++ < 8 && !G.over) {
+    const hand = G.foe.hand;
+    const affordable = hand.map((c, i) => [c, i]).filter(([c]) => c.cost <= G.foe.mana);
+    if (!affordable.length) break;
+    affordable.sort((a, b) => b[0].cost - a[0].cost);
+    let acted = false;
+    for (const [c, i] of affordable) {
+      if (c.spell === 'damage') {
+        // bolt the biggest player creature, or face if lethal-ish
+        let best = -1, bestVal = 3;
+        G.me.board.forEach((x, l) => { if (x && x.atk + x.hp > bestVal) { bestVal = x.atk + x.hp; best = l; } });
+        hand.splice(i, 1); G.foe.mana -= c.cost; sfx.spell();
+        if (best >= 0) { msg(`The Queen hurls a Cinder Bolt at ${G.me.board[best].name}!`); hurtCreature('me', best, c.n, 'foe'); }
+        else { msg('The Queen hurls a Cinder Bolt at you!'); damageHero('me', c.n); }
+        acted = true;
+      } else if (c.spell === 'nova') {
+        const targets = G.me.board.filter(Boolean).length;
+        if (targets < 2) continue;
+        hand.splice(i, 1); G.foe.mana -= c.cost; sfx.spell();
+        msg('Ember Nova scorches your ranks!');
+        render(); await wait(320);
+        for (let lane = 0; lane < 3; lane++) if (G.me.board[lane]) hurtCreature('me', lane, c.n, 'foe');
+        acted = true;
+      } else if (c.spell === 'heal') {
+        if (G.foe.hp > G.foe.maxHp - 5) continue;
+        hand.splice(i, 1); G.foe.mana -= c.cost; sfx.spell();
+        G.foe.hp = Math.min(G.foe.maxHp, G.foe.hp + c.n);
+        floatHero('foe', '+' + c.n, '#9fe870'); msg('The Queen blooms anew.');
+        acted = true;
+      } else if (c.spell === 'draw') {
+        hand.splice(i, 1); G.foe.mana -= c.cost; sfx.spell();
+        draw(G.foe); draw(G.foe); msg('The Queen draws from the tide.');
+        acted = true;
+      } else if (c.spell === 'buff') {
+        const mine = G.foe.board.map((x, l) => [x, l]).filter(([x]) => x);
+        if (!mine.length) continue;
+        mine.sort((a, b) => b[0].atk - a[0].atk);
+        hand.splice(i, 1); G.foe.mana -= c.cost; sfx.spell();
+        const t = mine[0][0]; t.atk += c.n; t.hp += c.n; t.maxHp += c.n;
+        floatText('foeSlot' + mine[0][1], '+2/+2', '#ffd98f');
+        msg(`${t.name} swells with the Court’s Might!`);
+        acted = true;
+      } else {
+        // creature: prefer empty lane opposite your weakest / empty lane
+        const empty = [0, 1, 2].filter(l => !G.foe.board[l]);
+        if (!empty.length) continue;
+        empty.sort((a, b) => {
+          const va = G.me.board[a] ? G.me.board[a].atk + G.me.board[a].hp : 0;
+          const vb = G.me.board[b] ? G.me.board[b].atk + G.me.board[b].hp : 0;
+          return va - vb;
+        });
+        const lane = empty[0];
+        hand.splice(i, 1); G.foe.mana -= c.cost;
+        c.maxHp = c.hp; c.sick = c.kw !== 'swift';
+        G.foe.board[lane] = c;
+        sfx.play();
+        msg(`The Queen summons ${c.name} to the ${LANES[lane]}!`);
+        acted = true;
+        render(); await wait(620);
+        if (c.kw === 'swift') {
+          const keep = G.foe.board.map(x => x && x.sick);
+          G.foe.board.forEach((x, l) => { if (x && l !== lane) x.sick = true; });
+          await attackPhase('foe');
+          G.foe.board.forEach((x, l) => { if (x && l !== lane) x.sick = keep[l]; });
+          if (G.foe.board[lane]) G.foe.board[lane].sick = true;
+          if (checkEnd()) return;
+        }
+      }
+      if (acted) break;
+    }
+    render();
+    if (checkEnd()) return;
+    if (!acted) break;
+    await wait(520);
+  }
+  await wait(350);
+  msg('The Queen’s champions strike!');
+  render(); await wait(420);
+  await attackPhase('foe');
+  if (checkEnd()) return;
+  // next round
+  G.turn++;
+  G.score += 25;
+  for (const p of [G.me, G.foe]) {
+    p.maxMana = Math.min(10, p.maxMana + 1);
+    p.mana = p.maxMana;
+    draw(p);
+  }
+  if (DIFFS[diff].foeBonus && G.turn % 3 === 0) draw(G.foe);
+  busy = false;
+  msg('Your champions strike!');
+  render(); await wait(420);
+  busy = true; render();
+  await attackPhase('me');
+  busy = false;
+  if (!checkEnd()) { msg('Your move, challenger.'); render(); }
+}
+
+async function endTurn() {
+  if (busy || G.over) return;
+  picked = -1;
+  await foeTurn();
+}
+function endGame(won) {
+  G.over = true; busy = false;
+  if (won) { G.score += 500 + Math.max(0, G.me.hp) * 20; sfx.win(); } else sfx.lose();
+  G.score = Math.round(G.score * DIFFS[diff].scoreMul);
+  render();
+  setTimeout(() => {
+    $('endScreen').classList.toggle('loss', !won);
+    $('endTitle').textContent = won ? 'VICTORY' : 'DEFEAT';
+    $('endCrowns').innerHTML = won ? '&#9813; &#10022; &#9813;' : '&#10022; &#9790; &#10022;';
+    $('endLine').textContent = won
+      ? 'The Ashen Queen bows. The court of cinders is yours — for tonight.'
+      : 'The ash settles over another challenger. The Queen keeps her throne.';
+    $('statGrid').innerHTML = [
+      [G.score.toLocaleString(), 'Final Score'],
+      [G.turn, 'Turns'],
+      [G.kills, 'Foes Felled'],
+      [Math.max(0, G.me.hp) + ' / ' + G.me.maxHp, 'Life Left'],
+    ].map(([v, k]) => `<div class="statBox"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+    show('endScreen');
+  }, 1100);
+}
+
+// ---------- wiring ----------
+function startDuel() {
+  newGame();
+  show('battleScreen');
+  msg('Your move, challenger. Click a card, then a glowing lane.');
+  render();
+  tone(330, .3, 'triangle', .12); setTimeout(() => tone(494, .35, 'triangle', .12), 120);
+}
+$('startBtn').onclick = startDuel;
+$('againBtn').onclick = startDuel;
+$('menuBtn').onclick = () => show('titleScreen');
+$('endBtn').onclick = endTurn;
+for (const b of document.querySelectorAll('#diffRow .btn')) {
+  b.onclick = () => {
+    diff = parseInt(b.dataset.diff, 10);
+    for (const x of document.querySelectorAll('#diffRow .btn')) x.classList.toggle('sel', x === b);
+    tone(440, .12, 'triangle', .09);
+  };
+}
+addEventListener('keydown', e => {
+  if (!$('battleScreen').classList.contains('on')) {
+    if (e.key === 'Enter') startDuel();
+    return;
+  }
+  if (e.key >= '1' && e.key <= '7') {
+    const i = parseInt(e.key, 10) - 1;
+    if (G && G.me.hand[i] && G.me.hand[i].cost <= G.me.mana && !busy) pickCard(i);
+  }
+  if (e.key === 'Enter') endTurn();
+  if (e.key === 'Escape') { picked = -1; render(); msg('Your move, challenger.'); }
+});
+
+// title fan: five showcase cards
+(function fan() {
+  const ids = ['phoenix', 'lich', 'ancient', 'serpent', 'golem'];
+  const fan = $('titleFan');
+  ids.forEach((id, i) => {
+    const el = cardEl({ ...byId[id], maxHp: byId[id].hp });
+    const mid = (ids.length - 1) / 2;
+    el.style.transform = `rotate(${(i - mid) * 7}deg) translateY(${Math.abs(i - mid) * 13}px)`;
+    el.style.zIndex = i;
+    fan.appendChild(el);
+  });
+})();
+
+// ---------- staged screenshots (?shot=title|battle|win|loss) ----------
+function stage(shot) {
+  if (shot === 'title') { show('titleScreen'); return; }
+  diff = 1; newGame();
+  const put = (side, lane, id, hp) => {
+    const c = { ...byId[id], uid: uid++ };
+    c.maxHp = c.hp; if (hp) c.hp = hp;
+    G[side].board[lane] = c;
+  };
+  G.turn = 6; G.score = 1240; G.kills = 4; G.dmgDealt = 13;
+  G.me.hp = 22; G.foe.hp = 17;
+  G.me.maxMana = 6; G.me.mana = 4; G.foe.maxMana = 6; G.foe.mana = 1;
+  put('foe', 0, 'wraith', 2); put('foe', 1, 'golem', 4); put('foe', 2, 'bat', 2);
+  put('me', 0, 'hound', 2); put('me', 1, 'stag', 5); put('me', 2, 'turtle', 4);
+  G.me.hand = ['phoenix', 'bolt', 'squire', 'nova', 'sprite'].map(id => ({ ...byId[id], uid: uid++ }));
+  G.foe.hand = ['lich', 'imp', 'surge', 'bat'].map(id => ({ ...byId[id], uid: uid++ }));
+  show('battleScreen');
+  msg('The Queen’s Furnace Golem guards the Court Lane. Your move, challenger.');
+  render();
+  if (shot === 'win' || shot === 'loss') {
+    const won = shot === 'win';
+    G.over = true;
+    G.score = won ? 2840 : 965; G.turn = won ? 9 : 11; G.kills = won ? 8 : 5;
+    G.me.hp = won ? 14 : 0;
+    $('endScreen').classList.toggle('loss', !won);
+    $('endTitle').textContent = won ? 'VICTORY' : 'DEFEAT';
+    $('endCrowns').innerHTML = won ? '&#9813; &#10022; &#9813;' : '&#10022; &#9790; &#10022;';
+    $('endLine').textContent = won
+      ? 'The Ashen Queen bows. The court of cinders is yours — for tonight.'
+      : 'The ash settles over another challenger. The Queen keeps her throne.';
+    $('statGrid').innerHTML = [
+      [G.score.toLocaleString(), 'Final Score'], [G.turn, 'Turns'],
+      [G.kills, 'Foes Felled'], [Math.max(0, G.me.hp) + ' / 30', 'Life Left'],
+    ].map(([v, k]) => `<div class="statBox"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+    show('endScreen');
+  }
+}
+const shot = params.get('shot');
+if (shot) stage(shot); else show('titleScreen');
+</script>
+</body>
+</html>
